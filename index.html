@@ -1,0 +1,1874 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ember &amp; Bun</title>
+    <meta name="description" content="Ember &amp; Bun — Smash burgers stacked one layer at a time. An interactive scroll story." />
+    <meta property="og:title" content="Ember &amp; Bun" />
+    <meta property="og:description" content="Ember &amp; Bun — Smash burgers stacked one layer at a time. An interactive scroll story." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://d8j0ntlcm91z4.cloudfront.net" crossorigin />
+    <link rel="preconnect" href="https://images.higgs.ai" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/castoro-400.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/castoro-400-italic.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/jost-var.woff2" crossorigin />
+    <style>
+      @font-face {
+        font-family: 'Castoro';
+        font-style: normal;
+        font-weight: 400;
+        font-display: block;
+        src: url('/fonts/castoro-400.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Castoro';
+        font-style: italic;
+        font-weight: 400;
+        font-display: block;
+        src: url('/fonts/castoro-400-italic.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Jost';
+        font-style: normal;
+        font-weight: 400 700;
+        font-display: block;
+        src: url('/fonts/jost-var.woff2') format('woff2');
+      }
+
+      :root {
+        --bg: #110E09;
+        --ink: #F6EEDC;
+        --mus: #E3B23C;
+        --u: min(calc(100vw / 1440), calc(100svh / 810));
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: 'Castoro', Georgia, serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        overflow-x: clip;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+      }
+
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--mus);
+        outline-offset: 3px;
+      }
+
+      /* Scroll story container */
+      #story {
+        position: relative;
+        width: 100%;
+        height: 700svh;
+        background: var(--bg);
+      }
+
+      #stage {
+        position: sticky;
+        top: 0;
+        width: 100%;
+        height: 100svh;
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      /* Layer 1: Line-up plate */
+      #plate {
+        position: absolute;
+        z-index: 1;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        user-select: none;
+        -webkit-user-drag: none;
+        display: block;
+        will-change: opacity;
+      }
+
+      /* Layer 2: Film canvas */
+      #cv {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+      }
+
+      /* Layer 3: UI overlays */
+      .ui {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .ui a,
+      .ui button {
+        pointer-events: auto;
+      }
+
+      /* Shared typography */
+      .eb {
+        font-family: 'Jost', sans-serif;
+        font-weight: 600;
+        font-size: calc(17.5 * var(--u));
+        letter-spacing: 0.16em;
+        line-height: 1;
+        color: var(--mus);
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .h {
+        margin: 0;
+        font-family: 'Castoro', Georgia, serif;
+        font-weight: 400;
+        text-transform: uppercase;
+        font-size: calc(55 * var(--u));
+        line-height: 1.02;
+        letter-spacing: -0.008em;
+        -webkit-text-stroke: 0.2px currentColor;
+        color: var(--ink);
+      }
+
+      .p {
+        margin: 0;
+        font-family: 'Castoro', Georgia, serif;
+        font-weight: 400;
+        font-size: calc(25.5 * var(--u));
+        line-height: 1.36;
+        color: rgba(246, 238, 220, 0.86);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(14 * var(--u));
+        height: calc(54 * var(--u));
+        padding: 0 calc(26 * var(--u));
+        border: 1.5px solid var(--mus);
+        border-radius: 9999px;
+        font-family: 'Jost', sans-serif;
+        font-weight: 600;
+        font-size: calc(15.5 * var(--u));
+        letter-spacing: 0.14em;
+        line-height: 1;
+        text-transform: uppercase;
+        color: var(--mus);
+        white-space: nowrap;
+        transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+      }
+
+      .btn:hover {
+        background: rgba(227, 178, 60, 0.12);
+      }
+
+      .btn .arr {
+        width: calc(22 * var(--u));
+        height: calc(12 * var(--u));
+        flex-shrink: 0;
+        display: block;
+      }
+
+      .btn-fill {
+        height: calc(55 * var(--u));
+        padding: 0 calc(34 * var(--u));
+        background: var(--mus);
+        color: #17130F;
+      }
+
+      .btn-fill:hover {
+        background: #ecc052;
+      }
+
+      .reveal {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      /* Fixed navigation */
+      #nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 20;
+        height: calc(64 * var(--u));
+        padding: 0 calc(28 * var(--u));
+        display: flex;
+        align-items: center;
+        background: transparent;
+      }
+
+      .menu-btn {
+        width: calc(30 * var(--u));
+        height: calc(20 * var(--u));
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        flex-shrink: 0;
+        transition: opacity 0.2s ease;
+      }
+
+      .menu-btn:hover {
+        opacity: 0.78;
+      }
+
+      .menu-btn span {
+        display: block;
+        width: 100%;
+        height: 2px;
+        background: var(--ink);
+        border-radius: 1px;
+      }
+
+      .fl-wrap {
+        position: relative;
+        display: inline-block;
+      }
+
+      .flame {
+        position: absolute;
+        width: 0.32em;
+        height: 0.42em;
+        top: -0.36em;
+        left: 50%;
+        transform: translateX(-50%);
+        pointer-events: none;
+        display: block;
+      }
+
+      .fl-e .flame {
+        left: calc(50% - 0.12em);
+      }
+
+      .fl-amp .flame {
+        left: calc(50% - 0.05em);
+      }
+
+      .wm {
+        margin-left: calc(30 * var(--u));
+        font-family: 'Castoro', Georgia, serif;
+        font-weight: 400;
+        font-size: calc(25 * var(--u));
+        letter-spacing: 0.01em;
+        line-height: 1;
+        color: var(--ink);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .logo {
+        position: absolute;
+        left: 50%;
+        top: calc(37 * var(--u));
+        transform: translate(-50%, -50%);
+        font-family: 'Castoro', Georgia, serif;
+        font-weight: 400;
+        font-size: calc(42.5 * var(--u));
+        letter-spacing: 0.02em;
+        line-height: 1;
+        -webkit-text-stroke: 0.2px currentColor;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      .nav-links {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: calc(35 * var(--u));
+      }
+
+      .nav-links a {
+        font-family: 'Jost', sans-serif;
+        font-weight: 600;
+        font-size: calc(13.5 * var(--u));
+        letter-spacing: 0.14em;
+        line-height: 1;
+        color: var(--ink);
+        white-space: nowrap;
+        transition: color 0.2s ease;
+      }
+
+      .nav-links a:hover {
+        color: var(--mus);
+      }
+
+      .nav-order {
+        margin-left: calc(28 * var(--u));
+        height: calc(40 * var(--u));
+        padding: 0 calc(20 * var(--u));
+        border: 1.5px solid var(--mus);
+        border-radius: 9999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Jost', sans-serif;
+        font-weight: 600;
+        font-size: calc(13 * var(--u));
+        letter-spacing: 0.14em;
+        line-height: 1;
+        color: var(--mus);
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 0.2s ease;
+      }
+
+      .nav-order:hover {
+        background: rgba(227, 178, 60, 0.12);
+      }
+
+      .search-btn {
+        margin-left: calc(24 * var(--u));
+        width: calc(26 * var(--u));
+        height: calc(26 * var(--u));
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--ink);
+        flex-shrink: 0;
+        transition: opacity 0.2s ease;
+      }
+
+      .search-btn:hover {
+        opacity: 0.78;
+      }
+
+      .search-btn svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* Fixed chat button */
+      #chat {
+        position: fixed;
+        z-index: 21;
+        right: calc(26 * var(--u));
+        bottom: calc(50svh - 392 * var(--u));
+        width: calc(72 * var(--u));
+        height: calc(72 * var(--u));
+        border-radius: 50%;
+        background: var(--mus);
+        color: #17130F;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.2s ease, background-color 0.2s ease;
+      }
+
+      #chat:hover {
+        background: #ecc052;
+        transform: scale(1.04);
+      }
+
+      #chat svg {
+        width: 44%;
+        height: 44%;
+        display: block;
+      }
+
+      /* Section 1 blocks */
+      #s1a {
+        position: absolute;
+        left: calc(50% - 646 * var(--u));
+        top: calc(50% - 187 * var(--u));
+        will-change: transform, opacity;
+      }
+
+      #s1a h1 {
+        margin-top: calc(26 * var(--u));
+        font-size: calc(52.5 * var(--u));
+        line-height: 1.067;
+      }
+
+      #s1a .btn {
+        margin-top: calc(22 * var(--u));
+        padding: 0 calc(30 * var(--u)) 0 calc(29 * var(--u));
+        gap: calc(22 * var(--u));
+      }
+
+      #s1b {
+        position: absolute;
+        left: calc(50% + 268 * var(--u));
+        top: calc(50% - 150 * var(--u));
+        will-change: transform, opacity;
+      }
+
+      #s1b h2 {
+        font-size: calc(52.5 * var(--u));
+        line-height: 1.067;
+        letter-spacing: 0.088em;
+      }
+
+      #s1b .p {
+        margin-top: calc(20 * var(--u));
+        width: calc(380 * var(--u));
+      }
+
+      #s1m-btn {
+        display: none;
+      }
+
+      /* Section 2 title */
+      #s2t {
+        position: absolute;
+        left: 50%;
+        top: calc(50% - 347 * var(--u));
+        transform: translate3d(-50%, 0, 0);
+        text-align: center;
+        white-space: nowrap;
+        opacity: 0;
+        visibility: hidden;
+        will-change: transform, opacity;
+      }
+
+      #s2t .h {
+        margin-top: calc(29 * var(--u));
+        font-size: calc(55 * var(--u));
+        letter-spacing: 0.04em;
+      }
+
+      /* Section 2 layer labels */
+      .lab {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: calc(12 * var(--u));
+        transform: translateY(-50%);
+        opacity: 0;
+        visibility: hidden;
+        will-change: opacity;
+      }
+
+      .lab-line {
+        height: 1.5px;
+        background: var(--ink);
+        transform-origin: left center;
+        flex-shrink: 0;
+        will-change: transform;
+      }
+
+      .lab-txt {
+        font-family: 'Jost', sans-serif;
+        font-weight: 600;
+        font-size: calc(18.5 * var(--u));
+        letter-spacing: 0.15em;
+        line-height: 1;
+        color: var(--ink);
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      /* Section 2 arrows */
+      .chev {
+        position: absolute;
+        top: calc(50% + 47 * var(--u));
+        transform: translateY(-50%);
+        padding: calc(10 * var(--u));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        visibility: hidden;
+        transition: color 0.2s ease;
+        will-change: opacity;
+      }
+
+      .chev:hover {
+        color: var(--mus);
+      }
+
+      .chev svg {
+        width: calc(20 * var(--u));
+        height: calc(40 * var(--u));
+        display: block;
+      }
+
+      #prev {
+        left: calc(18 * var(--u));
+      }
+
+      #next {
+        right: calc(18 * var(--u));
+      }
+
+      /* Slider dashes */
+      #dash {
+        position: absolute;
+        z-index: 4;
+        left: 50%;
+        top: calc(50% + 388 * var(--u));
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: calc(16 * var(--u));
+        pointer-events: none;
+        will-change: opacity;
+      }
+
+      #dash span {
+        display: block;
+        width: calc(44 * var(--u));
+        height: 2.5px;
+        background: rgba(246, 238, 220, 0.85);
+        transition: background-color 0.4s ease;
+      }
+
+      #dash span.on {
+        background: var(--mus);
+      }
+
+      /* Section 3 copy */
+      #s3t {
+        position: absolute;
+        left: calc(50% - 644 * var(--u));
+        top: calc(50% - 321 * var(--u));
+        opacity: 0;
+        visibility: hidden;
+        will-change: transform, opacity;
+      }
+
+      #s3t .h {
+        font-size: calc(55 * var(--u));
+        letter-spacing: 0.045em;
+      }
+
+      #s3t .sub {
+        margin: calc(-4 * var(--u)) 0 0;
+        font-family: 'Castoro', Georgia, serif;
+        font-style: italic;
+        font-weight: 400;
+        font-size: calc(31 * var(--u));
+        line-height: 1.2;
+        color: var(--ink);
+      }
+
+      #s3t .btn-fill {
+        margin-top: calc(24 * var(--u));
+      }
+
+      /* Section 3 line-up tags */
+      .tag {
+        position: absolute;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: calc(8 * var(--u));
+        opacity: 0;
+        visibility: hidden;
+        will-change: transform, opacity;
+      }
+
+      .tag-w {
+        font-family: 'Jost', sans-serif;
+        font-weight: 600;
+        font-size: calc(17 * var(--u));
+        letter-spacing: 0.15em;
+        text-indent: 0.15em;
+        line-height: 1;
+        color: var(--ink);
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .tag-t {
+        width: 1.5px;
+        height: calc(20 * var(--u));
+        background: var(--ink);
+      }
+
+      /* Phones and narrow portrait (<= 820px) */
+      @media (max-width: 820px) {
+        :root {
+          --u: 1px;
+        }
+
+        #story {
+          height: 620svh;
+        }
+
+        #nav {
+          height: 64px;
+          padding: 0 18px;
+        }
+
+        .menu-btn {
+          width: 24px;
+          height: 16px;
+        }
+
+        .wm,
+        .nav-links,
+        .search-btn {
+          display: none;
+        }
+
+        .logo {
+          left: 47%;
+          top: 32px;
+          font-size: clamp(19px, 5.2vw, 26px);
+        }
+
+        .nav-order {
+          margin-left: auto;
+          height: 30px;
+          padding: 0 11px;
+          font-size: 9.5px;
+          letter-spacing: 0.12em;
+        }
+
+        .eb {
+          font-size: 11px;
+        }
+
+        .h {
+          font-size: clamp(29px, 6.4vw, 50px);
+          line-height: 1.06;
+          letter-spacing: normal;
+        }
+
+        .p {
+          font-size: clamp(15px, 2.3vw, 19px);
+          line-height: 1.4;
+        }
+
+        .btn,
+        .btn-fill {
+          height: 40px;
+          padding: 0 18px;
+          font-size: 11.5px;
+          gap: 10px;
+        }
+
+        .btn .arr {
+          width: 16px;
+          height: 9px;
+        }
+
+        /* Section 1 mobile */
+        #s1a {
+          left: 22px;
+          top: 84px;
+        }
+
+        #s1a h1 {
+          margin-top: 12px;
+          font-size: clamp(29px, 6.4vw, 50px);
+          line-height: 1.06;
+          letter-spacing: normal;
+        }
+
+        #s1a .btn {
+          display: none;
+        }
+
+        #s1b {
+          left: 22px;
+          top: auto;
+          bottom: 70px;
+        }
+
+        #s1b h2 {
+          display: none;
+        }
+
+        #s1b .p {
+          margin-top: 0;
+          width: auto;
+          max-width: 330px;
+        }
+
+        #s1m-btn {
+          display: inline-flex;
+          margin-top: 16px;
+        }
+
+        /* Section 2 mobile */
+        #s2t {
+          top: 84px;
+        }
+
+        #s2t .h {
+          margin-top: 10px;
+          font-size: clamp(22px, 5.6vw, 42px);
+          line-height: 1.06;
+          letter-spacing: normal;
+        }
+
+        .chev {
+          display: none;
+        }
+
+        .lab {
+          gap: 7px;
+        }
+
+        .lab-txt {
+          font-size: 10.5px;
+        }
+
+        /* Section 3 mobile */
+        #s3t {
+          left: 22px;
+          top: 84px;
+        }
+
+        #s3t .h {
+          font-size: clamp(29px, 6.4vw, 50px);
+          line-height: 1.06;
+          letter-spacing: normal;
+        }
+
+        #s3t .sub {
+          margin-top: -2px;
+          font-size: 19px;
+        }
+
+        #s3t .btn-fill {
+          margin-top: 14px;
+        }
+
+        .tag {
+          gap: 5px;
+        }
+
+        .tag-w {
+          font-size: 9.5px;
+        }
+
+        .tag-t {
+          height: 8px;
+        }
+
+        /* Dashes and chat mobile */
+        #dash {
+          top: auto;
+          bottom: 22px;
+          gap: 10px;
+        }
+
+        #dash span {
+          width: 28px;
+        }
+
+        #chat {
+          width: 52px;
+          height: 52px;
+          right: 16px;
+          bottom: 16px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .reveal {
+          opacity: 1;
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header id="nav">
+      <button type="button" class="menu-btn" aria-label="Menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <a href="/" class="wm">EMBER <span class="fl-wrap">&amp;<svg class="flame" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0c1 3 5 5 5 9.5A5 5 0 0 1 1 9.5C1 7 3 6 3 3.5 4.5 5 4.8 6 5 7 6 5 6.5 3 6 0z" fill="var(--mus)"/></svg></span> BUN</a>
+
+      <a href="/" class="logo">EMB<span class="fl-wrap fl-e">E<svg class="flame" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0c1 3 5 5 5 9.5A5 5 0 0 1 1 9.5C1 7 3 6 3 3.5 4.5 5 4.8 6 5 7 6 5 6.5 3 6 0z" fill="var(--mus)"/></svg></span>R <span class="fl-wrap fl-amp">&amp;<svg class="flame" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0c1 3 5 5 5 9.5A5 5 0 0 1 1 9.5C1 7 3 6 3 3.5 4.5 5 4.8 6 5 7 6 5 6.5 3 6 0z" fill="var(--mus)"/></svg></span> BUN</a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/">BURGERS</a>
+        <a href="/">SIDES</a>
+        <a href="/">DRINKS</a>
+      </nav>
+
+      <a href="/" class="nav-order">ORDER NOW</a>
+
+      <button type="button" class="search-btn" aria-label="Search">
+        <svg viewBox="0 0 26 26" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="7" fill="none" stroke="currentColor" stroke-width="1.8" />
+          <line x1="16" y1="16" x2="22" y2="22" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+      </button>
+    </header>
+
+    <button type="button" id="chat" aria-label="Chat with us">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 5.5h16v10.5H10l-4.5 3.5V16H4z" fill="none" stroke="#17130F" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" />
+      </svg>
+    </button>
+
+    <main id="story">
+      <div id="stage">
+        <img id="plate" alt="Ember &amp; Bun six-burger house line-up on dark stone plinths" />
+        <canvas id="cv"></canvas>
+
+        <!-- Section 1 UI -->
+        <section id="u1" class="ui" aria-label="The Burger">
+          <div id="s1a">
+            <div class="eb reveal">SECTION 1 — THE BURGER</div>
+            <h1 class="h reveal">Burgers,<br />stacked one<br />layer at a time.</h1>
+            <a href="/" class="btn reveal">
+              <span>ORDER NOW</span>
+              <svg class="arr" viewBox="0 0 22 12" aria-hidden="true">
+                <path d="M0 6h20M15 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+          </div>
+
+          <div id="s1b">
+            <h2 class="h reveal">Smashed<br />to order.</h2>
+            <p class="p reveal">Fresh beef, real ingredients,<br />thoughtfully layered and<br />smash-seared for maximum<br />flavour in every bite.</p>
+            <a href="/" id="s1m-btn" class="btn reveal">
+              <span>ORDER NOW</span>
+              <svg class="arr" viewBox="0 0 22 12" aria-hidden="true">
+                <path d="M0 6h20M15 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+          </div>
+        </section>
+
+        <!-- Section 2 UI -->
+        <section id="u2" class="ui" aria-label="The Build">
+          <div id="s2t">
+            <div class="eb">SECTION 2 — THE BUILD</div>
+            <h2 class="h">Flavour in every layer.</h2>
+          </div>
+
+          <div class="lab" data-idx="0"><span class="lab-line"></span><span class="lab-txt">BRIOCHE</span></div>
+          <div class="lab" data-idx="1"><span class="lab-line"></span><span class="lab-txt">HOUSE SAUCE</span></div>
+          <div class="lab" data-idx="2"><span class="lab-line"></span><span class="lab-txt">DOUBLE SMASH</span></div>
+          <div class="lab" data-idx="3"><span class="lab-line"></span><span class="lab-txt">PICKLES</span></div>
+
+          <button type="button" id="prev" class="chev" aria-label="Previous step">
+            <svg viewBox="0 0 26 44" aria-hidden="true">
+              <path d="M24 2L3 22l21 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <button type="button" id="next" class="chev" aria-label="Next step">
+            <svg viewBox="0 0 26 44" aria-hidden="true">
+              <path d="M2 2l21 20L2 42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </section>
+
+        <!-- Section 3 UI -->
+        <section id="u3" class="ui" aria-label="The House Menu">
+          <div id="s3t">
+            <h2 class="h">A burger for<br />every craving.</h2>
+            <p class="sub">The house menu.</p>
+            <a href="/" class="btn btn-fill">
+              <span>SEE THE MENU</span>
+              <svg class="arr" viewBox="0 0 22 12" aria-hidden="true">
+                <path d="M0 6h20M15 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+          </div>
+
+          <div class="tag" data-tag="0"><span class="tag-w">CLASSIC</span><span class="tag-t"></span></div>
+          <div class="tag" data-tag="1"><span class="tag-w">BACON</span><span class="tag-t"></span></div>
+          <div class="tag" data-tag="2"><span class="tag-w">TRUFFLE</span><span class="tag-t"></span></div>
+          <div class="tag" data-tag="3"><span class="tag-w">CHICKEN</span><span class="tag-t"></span></div>
+          <div class="tag" data-tag="4"><span class="tag-w">FIRE</span><span class="tag-t"></span></div>
+          <div class="tag" data-tag="5"><span class="tag-w">GARDEN</span><span class="tag-t"></span></div>
+        </section>
+
+        <!-- Slider dashes -->
+        <div id="dash" aria-hidden="true">
+          <span class="on"></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+    </main>
+
+    <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+    <script>
+      (() => {
+        'use strict';
+
+        // Exact asset URLs
+        const ASSETS = {
+          clipA: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_185835_f1253cbc-996a-490c-905d-677c6da14425.mp4',
+          clipB: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_185836_305ff7ff-0eaa-40a9-8ebd-80013923a8f3.mp4',
+          clipC: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_185838_789c527a-dfa7-4c0e-b4c7-0dfcd9f9d5cc.mp4',
+          still: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_185633_233ef90f-8e7e-4053-b048-5912caa9ab42.png&w=1920&q=85',
+          plate: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_185641_f515eecd-aa12-4321-bd19-745355e006db.png&w=1920&q=85',
+          mp4box: 'https://unpkg.com/mp4box@0.5.2/dist/mp4box.all.min.js',
+        };
+
+        const FPS = 25;
+        const BG_HEX = '#110E09';
+        const BG_TRANSPARENT = 'rgba(17, 14, 9, 0)';
+        const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // Labels spec
+        const LABELS_DESKTOP = [
+          { xStart: 874, y: 239 },
+          { xStart: 866, y: 335 },
+          { xStart: 898, y: 531 },
+          { xStart: 866, y: 623 },
+        ];
+        const LABELS_MOBILE = [
+          { fx: 0.612, fy: 0.232 },
+          { fx: 0.595, fy: 0.357 },
+          { fx: 0.617, fy: 0.598 },
+          { fx: 0.598, fy: 0.710 },
+        ];
+
+        // Line-up tags spec
+        const TAGS_SPEC = [
+          { x: 0.0993, y: 0.479 },
+          { x: 0.268,  y: 0.421 },
+          { x: 0.4174, y: 0.495 },
+          { x: 0.568,  y: 0.321 },
+          { x: 0.720,  y: 0.509 },
+          { x: 0.8917, y: 0.396 },
+        ];
+
+        // DOM references
+        const storyEl = document.getElementById('story');
+        const stageEl = document.getElementById('stage');
+        const plateEl = document.getElementById('plate');
+        const cv = document.getElementById('cv');
+        const ctx = cv.getContext('2d', { alpha: true });
+
+        const s1a = document.getElementById('s1a');
+        const s1b = document.getElementById('s1b');
+        const s2t = document.getElementById('s2t');
+        const s3t = document.getElementById('s3t');
+        const prevBtn = document.getElementById('prev');
+        const nextBtn = document.getElementById('next');
+        const dashEl = document.getElementById('dash');
+        const dashBars = Array.from(dashEl.querySelectorAll('span'));
+        const labEls = Array.from(document.querySelectorAll('.lab'));
+        const labLineEls = labEls.map((el) => el.querySelector('.lab-line'));
+        const tagEls = Array.from(document.querySelectorAll('.tag'));
+
+        // All "/" links do nothing on click
+        document.addEventListener('click', (e) => {
+          const a = e.target.closest('a[href="/"]');
+          if (a) e.preventDefault();
+        });
+
+        // Math helpers
+        const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const seg = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
+        const smoothstep = (t) => t * t * (3 - 2 * t);
+        const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+        const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+        // Layout state
+        let W = window.innerWidth;
+        let H = stageEl.clientHeight || window.innerHeight;
+        let isMobile = W <= 820;
+        let u = isMobile ? 1 : Math.min(W / 1440, H / 810);
+        let scrollSpan = H * (isMobile ? 5.2 : 6);
+        let plateRect = { x: 0, y: 0, w: 1440, h: 810 };
+
+        function computePlateRect() {
+          if (!isMobile) {
+            const pw = 1440 * u;
+            const ph = 810 * u;
+            plateRect = {
+              x: (W - pw) / 2,
+              y: H / 2 - 405 * u,
+              w: pw,
+              h: ph,
+            };
+          } else {
+            const pw = 1.04 * W;
+            const ph = (pw * 9) / 16;
+            const s3Bottom = s3t.offsetTop + s3t.offsetHeight;
+            const availTop = s3Bottom + 24;
+            const availBottom = H - 70;
+            const py = (availTop + availBottom) / 2 - ph / 2;
+            plateRect = {
+              x: (W - pw) / 2,
+              y: py,
+              w: pw,
+              h: ph,
+            };
+          }
+
+          plateEl.style.left = plateRect.x + 'px';
+          plateEl.style.top = plateRect.y + 'px';
+          plateEl.style.width = plateRect.w + 'px';
+          plateEl.style.height = plateRect.h + 'px';
+
+          // Position Section 3 tags from the plate rect
+          for (let i = 0; i < tagEls.length; i++) {
+            const spec = TAGS_SPEC[i];
+            tagEls[i].style.left = plateRect.x + spec.x * plateRect.w + 'px';
+            tagEls[i].style.top = plateRect.y + spec.y * plateRect.h + 'px';
+          }
+        }
+
+        function computeFilmRect(k2) {
+          if (!isMobile) {
+            const fw = lerp(1394, 1477, k2) * u;
+            const fh = (fw * 9) / 16;
+            const fx = W / 2 + lerp(4, -16, k2) * u - lerp(0.492, 0.48, k2) * fw;
+            const fy = H / 2 + lerp(-431, -374, k2) * u;
+            return { x: fx, y: fy, w: fw, h: fh };
+          } else {
+            const fw = 2.2 * W;
+            const fh = (fw * 9) / 16;
+            const cx = lerp(0.5 * W, 0.385 * W, k2);
+            const cy = lerp(0.5 * H, 0.53 * H, k2);
+            return {
+              x: cx - 0.485 * fw,
+              y: cy - 0.5 * fh,
+              w: fw,
+              h: fh,
+            };
+          }
+        }
+
+        function positionLabels() {
+          if (!isMobile) {
+            const endX = W / 2 + 240 * u; // design x 960
+            for (let i = 0; i < labEls.length; i++) {
+              const spec = LABELS_DESKTOP[i];
+              const startX = W / 2 + (spec.xStart - 720) * u;
+              const cy = H / 2 + (spec.y - 405) * u;
+              const lineW = Math.max(8, endX - startX);
+              labEls[i].style.left = startX + 'px';
+              labEls[i].style.top = cy + 'px';
+              labLineEls[i].style.width = lineW + 'px';
+            }
+          } else {
+            const fr = computeFilmRect(1);
+            const endX = 0.655 * W;
+            for (let i = 0; i < labEls.length; i++) {
+              const pt = LABELS_MOBILE[i];
+              const rawStart = fr.x + pt.fx * fr.w + 7;
+              const startX = Math.min(rawStart, endX - 14);
+              const cy = fr.y + pt.fy * fr.h;
+              const lineW = Math.max(14, endX - startX);
+              labEls[i].style.left = startX + 'px';
+              labEls[i].style.top = cy + 'px';
+              labLineEls[i].style.width = lineW + 'px';
+            }
+          }
+        }
+
+        function onResize() {
+          W = window.innerWidth;
+          H = stageEl.clientHeight || window.innerHeight;
+          isMobile = W <= 820;
+          u = isMobile ? 1 : Math.min(W / 1440, H / 810);
+          document.documentElement.style.setProperty('--u', u + 'px');
+
+          scrollSpan = H * (isMobile ? 5.2 : 6);
+          storyEl.style.height = Math.round(H + scrollSpan) + 'px';
+
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          cv.width = Math.round(W * dpr);
+          cv.height = Math.round(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          computePlateRect();
+          positionLabels();
+        }
+
+        window.addEventListener('resize', onResize, { passive: true });
+        onResize();
+
+        // Smooth scrolling via Lenis 1.1.13
+        let lenis = null;
+        if (typeof window.Lenis === 'function') {
+          lenis = new window.Lenis({
+            duration: 1.35,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            smoothWheel: true,
+          });
+        }
+
+        function scrollToProgress(targetS) {
+          const y = Math.round(clamp(targetS, 0, 1) * scrollSpan);
+          if (lenis) {
+            lenis.scrollTo(y, { duration: 1.2 });
+          } else {
+            window.scrollTo({ top: y, behavior: 'smooth' });
+          }
+        }
+
+        prevBtn.addEventListener('click', () => scrollToProgress(0.30));
+        nextBtn.addEventListener('click', () => scrollToProgress(0.40));
+
+        // Plate & Start still loading
+        plateEl.src = ASSETS.plate;
+
+        let startStill = null;
+        const stillImg = new Image();
+        stillImg.crossOrigin = 'anonymous';
+        stillImg.onload = () => {
+          startStill = stillImg;
+        };
+        stillImg.src = ASSETS.still;
+
+        // Reveal animation for Section 1
+        let revealed = false;
+        function runReveal() {
+          if (revealed) return;
+          revealed = true;
+          const items = Array.from(document.querySelectorAll('#u1 .reveal'));
+          if (REDUCED) {
+            items.forEach((el) => {
+              el.style.opacity = '1';
+              el.style.transform = 'none';
+            });
+            return;
+          }
+          // Desktop order: eyebrow, h1, left button, right h2, paragraph; mobile also reveals #s1m-btn
+          const visibleItems = items.filter((el) => getComputedStyle(el).display !== 'none');
+          visibleItems.forEach((el, i) => {
+            if (typeof el.animate === 'function') {
+              el.animate(
+                [
+                  { opacity: 0, transform: 'translateY(16px)' },
+                  { opacity: 1, transform: 'none' },
+                ],
+                {
+                  duration: 1000,
+                  easing: 'cubic-bezier(.2,.7,.2,1)',
+                  fill: 'forwards',
+                  delay: 150 + 80 * i,
+                }
+              );
+            } else {
+              el.style.opacity = '1';
+              el.style.transform = 'none';
+            }
+          });
+          // Also ensure hidden responsive sibling is visible if viewport later resizes
+          items.forEach((el) => {
+            if (!visibleItems.includes(el)) {
+              el.style.opacity = '1';
+              el.style.transform = 'none';
+            }
+          });
+        }
+
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => {
+            // Re-measure plate/tags once Castoro & Jost metrics settle
+            computePlateRect();
+            positionLabels();
+            runReveal();
+          });
+        } else {
+          runReveal();
+        }
+
+        // Failsafe: force opacity 1 after 2.6 s
+        setTimeout(() => {
+          document.querySelectorAll('#u1 .reveal').forEach((el) => {
+            el.style.opacity = '1';
+            el.style.transform = 'none';
+          });
+        }, 2600);
+
+        // Clip blob storage & 60-entry LRU ImageBitmap cache
+        const clips = {
+          a: { blobs: new Array(106), count: 0, total: 106, maxIdx: 105, done: false },
+          b: { blobs: new Array(106), count: 0, total: 106, maxIdx: 105, done: false },
+          c: { blobs: new Array(106), count: 0, total: 106, maxIdx: 105, done: false },
+        };
+
+        const LRU_MAX = 60;
+        const bitmapCache = new Map(); // key `${clip}:${i}` -> ImageBitmap
+        const decodingSet = new Set(); // keys currently in createImageBitmap
+        const lastGoodBitmap = { a: null, b: null, c: null };
+
+        function touchLRU(cacheKey, bmp) {
+          if (bitmapCache.has(cacheKey)) {
+            bitmapCache.delete(cacheKey);
+          }
+          bitmapCache.set(cacheKey, bmp);
+          while (bitmapCache.size > LRU_MAX) {
+            const oldestKey = bitmapCache.keys().next().value;
+            const oldBmp = bitmapCache.get(oldestKey);
+            bitmapCache.delete(oldestKey);
+            // Only close if not currently referenced as a fallback
+            if (
+              oldBmp &&
+              oldBmp !== lastGoodBitmap.a &&
+              oldBmp !== lastGoodBitmap.b &&
+              oldBmp !== lastGoodBitmap.c &&
+              typeof oldBmp.close === 'function'
+            ) {
+              try {
+                oldBmp.close();
+              } catch (_) {}
+            }
+          }
+        }
+
+        function requestBitmap(clipKey, idx) {
+          const clip = clips[clipKey];
+          if (!clip || idx < 0 || idx > clip.maxIdx) return;
+          const cacheKey = clipKey + ':' + idx;
+          if (bitmapCache.has(cacheKey)) {
+            const bmp = bitmapCache.get(cacheKey);
+            bitmapCache.delete(cacheKey);
+            bitmapCache.set(cacheKey, bmp);
+            return;
+          }
+          if (decodingSet.has(cacheKey)) return;
+          const blob = clip.blobs[idx];
+          if (!blob) return;
+
+          decodingSet.add(cacheKey);
+          createImageBitmap(blob)
+            .then((bmp) => {
+              decodingSet.delete(cacheKey);
+              touchLRU(cacheKey, bmp);
+              lastGoodBitmap[clipKey] = bmp;
+            })
+            .catch(() => {
+              decodingSet.delete(cacheKey);
+            });
+        }
+
+        function getBitmapExact(clipKey, idx) {
+          const cacheKey = clipKey + ':' + idx;
+          if (bitmapCache.has(cacheKey)) {
+            const bmp = bitmapCache.get(cacheKey);
+            bitmapCache.delete(cacheKey);
+            bitmapCache.set(cacheKey, bmp);
+            return bmp;
+          }
+          requestBitmap(clipKey, idx);
+          return null;
+        }
+
+        function getBitmapWithFallback(clipKey, idx) {
+          const exact = getBitmapExact(clipKey, idx);
+          if (exact) return exact;
+
+          // Nearest decoded frame before idx
+          for (let j = idx - 1; j >= 0; j--) {
+            const k = clipKey + ':' + j;
+            if (bitmapCache.has(k)) return bitmapCache.get(k);
+          }
+          // Any decoded frame after idx if nothing before
+          const clip = clips[clipKey];
+          for (let j = idx + 1; j <= clip.maxIdx; j++) {
+            const k = clipKey + ':' + j;
+            if (bitmapCache.has(k)) return bitmapCache.get(k);
+          }
+          // Fall back to previous clip's last frame or start still (never blank)
+          if (clipKey === 'c') {
+            return getBitmapExact('b', clips.b.maxIdx) || lastGoodBitmap.b || lastGoodBitmap.a || startStill;
+          }
+          if (clipKey === 'b') {
+            return getBitmapExact('a', clips.a.maxIdx) || lastGoodBitmap.a || startStill;
+          }
+          return lastGoodBitmap.a || startStill;
+        }
+
+        function prefetchAround(clipKey, idx, dir) {
+          const clip = clips[clipKey];
+          if (!clip) return;
+          const step = dir < 0 ? -1 : 1;
+          requestBitmap(clipKey, idx);
+          for (let d = 1; d <= 8; d++) {
+            requestBitmap(clipKey, idx + d * step);
+          }
+          for (let d = 1; d <= 3; d++) {
+            requestBitmap(clipKey, idx - d * step);
+          }
+        }
+
+        // Web Worker source for mp4box.js + VideoDecoder frame extraction
+        const WORKER_SRC = `
+          importScripts(${JSON.stringify(ASSETS.mp4box)});
+
+          function extractDescription(mp4boxfile, track) {
+            const trak = mp4boxfile.getTrackById(track.id);
+            if (!trak || !trak.mdia || !trak.mdia.minf || !trak.mdia.minf.stbl || !trak.mdia.minf.stbl.stsd) {
+              return undefined;
+            }
+            const DS = (typeof DataStream !== 'undefined') ? DataStream : MP4Box.DataStream;
+            for (const entry of trak.mdia.minf.stbl.stsd.entries) {
+              const box = entry.avcC || entry.hvcC || entry.vpcC || entry.av1C;
+              if (box) {
+                const stream = new DS(undefined, 0, DS.BIG_ENDIAN);
+                box.write(stream);
+                return new Uint8Array(stream.buffer, 8);
+              }
+            }
+            return undefined;
+          }
+
+          async function decodeClip(key, url) {
+            try {
+              const res = await fetch(url, { mode: 'cors' });
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const ab = await res.arrayBuffer();
+              ab.fileStart = 0;
+
+              const { track, description, samples } = await new Promise((resolve, reject) => {
+                const mp4 = MP4Box.createFile();
+                let videoTrack = null;
+                let desc = undefined;
+                const collected = [];
+                let expected = 0;
+                let settled = false;
+
+                function finish() {
+                  if (settled) return;
+                  settled = true;
+                  resolve({ track: videoTrack, description: desc, samples: collected });
+                }
+
+                mp4.onError = (err) => {
+                  if (!settled) {
+                    settled = true;
+                    reject(new Error(String(err)));
+                  }
+                };
+
+                mp4.onReady = (info) => {
+                  videoTrack = info.videoTracks && info.videoTracks[0];
+                  if (!videoTrack) {
+                    if (!settled) {
+                      settled = true;
+                      reject(new Error('No video track'));
+                    }
+                    return;
+                  }
+                  desc = extractDescription(mp4, videoTrack);
+                  expected = videoTrack.nb_samples || 0;
+                  mp4.setExtractionOptions(videoTrack.id, null, { nbSamples: Math.max(expected, 1000) });
+                  mp4.start();
+                };
+
+                mp4.onSamples = (_id, _user, chunkSamples) => {
+                  for (let i = 0; i < chunkSamples.length; i++) {
+                    collected.push(chunkSamples[i]);
+                  }
+                  if (expected > 0 && collected.length >= expected) {
+                    finish();
+                  }
+                };
+
+                mp4.appendBuffer(ab);
+                mp4.flush();
+
+                if (!settled && videoTrack && collected.length > 0) {
+                  finish();
+                }
+              });
+
+              const total = samples.length;
+              self.postMessage({ type: 'meta', key, total });
+
+              const canvasPool = [];
+              let pendingBlobs = 0;
+              let outputCount = 0;
+
+              const decoder = new VideoDecoder({
+                output: (frame) => {
+                  const i = Math.round((frame.timestamp / 1e6) * 25);
+                  let oc = canvasPool.pop();
+                  if (!oc) {
+                    oc = new OffscreenCanvas(1600, 900);
+                  }
+                  const octx = oc.getContext('2d');
+                  octx.drawImage(frame, 0, 0, 1600, 900);
+                  frame.close();
+
+                  pendingBlobs++;
+                  oc.convertToBlob({ type: 'image/jpeg', quality: 0.9 })
+                    .then((blob) => {
+                      canvasPool.push(oc);
+                      pendingBlobs--;
+                      outputCount++;
+                      self.postMessage({ type: 'frame', key, i, blob });
+                    })
+                    .catch(() => {
+                      canvasPool.push(oc);
+                      pendingBlobs--;
+                    });
+                },
+                error: (err) => {
+                  self.postMessage({ type: 'error', key, message: String(err) });
+                },
+              });
+
+              const config = {
+                codec: track.codec,
+                codedWidth: (track.video && track.video.width) || track.track_width || 1920,
+                codedHeight: (track.video && track.video.height) || track.track_height || 1080,
+              };
+              if (description) {
+                config.description = description;
+              }
+              decoder.configure(config);
+
+              for (let idx = 0; idx < samples.length; idx++) {
+                const s = samples[idx];
+                const chunk = new EncodedVideoChunk({
+                  type: s.is_sync ? 'key' : 'delta',
+                  timestamp: Math.round((s.cts * 1e6) / s.timescale),
+                  duration: Math.round((s.duration * 1e6) / s.timescale),
+                  data: s.data,
+                });
+                decoder.decode(chunk);
+
+                // Backpressure so GPU frames and OffscreenCanvases stay bounded
+                while (decoder.decodeQueueSize >= 8 || pendingBlobs >= 4) {
+                  await new Promise((r) => setTimeout(r, 4));
+                }
+              }
+
+              await decoder.flush();
+              while (pendingBlobs > 0) {
+                await new Promise((r) => setTimeout(r, 5));
+              }
+              decoder.close();
+              self.postMessage({ type: 'done', key, count: outputCount });
+            } catch (err) {
+              self.postMessage({ type: 'error', key, message: err && err.message ? err.message : String(err) });
+            }
+          }
+
+          let queue = Promise.resolve();
+          self.onmessage = (e) => {
+            const { key, url } = e.data;
+            queue = queue.then(() => decodeClip(key, url));
+          };
+        `;
+
+        // Intro clock & decode orchestration
+        let introStarted = false;
+        let introStartTime = 0;
+        let introDone = REDUCED;
+
+        let clipADoneResolve = null;
+        const clipADonePromise = new Promise((resolve) => {
+          clipADoneResolve = resolve;
+        });
+
+        function startIntroAndRest(worker) {
+          if (!introStarted) {
+            introStarted = true;
+            introStartTime = performance.now();
+            if (REDUCED) {
+              introDone = true;
+              requestBitmap('a', clips.a.maxIdx);
+            } else {
+              // Warm first few frames of clip A
+              prefetchAround('a', 0, 1);
+            }
+          }
+          if (worker) {
+            worker.postMessage({ key: 'b', url: ASSETS.clipB });
+            worker.postMessage({ key: 'c', url: ASSETS.clipC });
+          }
+        }
+
+        // Launch Web Worker decoding pipeline
+        const canWebCodecs = typeof VideoDecoder !== 'undefined' && typeof OffscreenCanvas !== 'undefined';
+        let worker = null;
+
+        if (canWebCodecs) {
+          const workerBlob = new Blob([WORKER_SRC], { type: 'application/javascript' });
+          const workerUrl = URL.createObjectURL(workerBlob);
+          worker = new Worker(workerUrl);
+
+          worker.onmessage = (e) => {
+            const msg = e.data;
+            const clip = clips[msg.key];
+            if (!clip) return;
+
+            if (msg.type === 'meta') {
+              clip.total = msg.total;
+              clip.maxIdx = Math.max(0, msg.total - 1);
+            } else if (msg.type === 'frame') {
+              if (msg.i >= 0) {
+                if (!clip.blobs[msg.i]) clip.count++;
+                clip.blobs[msg.i] = msg.blob;
+                if (msg.i > clip.maxIdx) clip.maxIdx = msg.i;
+              }
+              // Pre-warm boundary frames needed for smooth seams
+              if (msg.key === 'a' && (msg.i === 0 || msg.i === clip.maxIdx)) {
+                requestBitmap('a', msg.i);
+              }
+              if (msg.key === 'b' && (msg.i === 0 || msg.i === clip.maxIdx)) {
+                requestBitmap('b', msg.i);
+              }
+              if (msg.key === 'c' && (msg.i === 0 || msg.i === 82 || msg.i === 83)) {
+                requestBitmap('c', msg.i);
+              }
+            } else if (msg.type === 'done' || msg.type === 'error') {
+              clip.done = true;
+              if (msg.key === 'a' && clipADoneResolve) {
+                clipADoneResolve();
+                clipADoneResolve = null;
+              }
+            }
+          };
+
+          // Decode clip A first, wait up to 15 s, then start intro & decode B and C
+          worker.postMessage({ key: 'a', url: ASSETS.clipA });
+          const timeoutA = new Promise((resolve) => setTimeout(resolve, 15000));
+          Promise.race([clipADonePromise, timeoutA]).then(() => {
+            startIntroAndRest(worker);
+          });
+        }
+
+        // Canvas drawing helpers
+        function drawBitmapWithTopStretch(bmp, fx, fy, fw, fh, alpha) {
+          if (!bmp || alpha <= 0.001) return;
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(bmp, fx, fy, fw, fh);
+
+          // Stretch top 2 source rows (2/900 of source height) upward if frame top is below page top
+          if (fy > 0) {
+            const srcH = Math.max(1, (bmp.height * 2) / 900);
+            ctx.drawImage(bmp, 0, 0, bmp.width, srcH, fx, 0, fw, fy + 1);
+          }
+        }
+
+        function drawSideAndBottomFeather(fx, fy, fw, fh) {
+          const feather = Math.max(40, 0.04 * fw);
+          ctx.globalAlpha = 1;
+
+          // Fill solid outside left, right, and bottom edges
+          ctx.fillStyle = BG_HEX;
+          if (fx > 0) {
+            ctx.fillRect(0, 0, Math.ceil(fx) + 1, H);
+          }
+          const rightEdge = fx + fw;
+          if (rightEdge < W) {
+            ctx.fillRect(Math.floor(rightEdge) - 1, 0, W - Math.floor(rightEdge) + 2, H);
+          }
+          const bottomEdge = fy + fh;
+          if (bottomEdge < H) {
+            ctx.fillRect(0, Math.floor(bottomEdge) - 1, W, H - Math.floor(bottomEdge) + 2);
+          }
+
+          // Left feather
+          const gL = ctx.createLinearGradient(fx, 0, fx + feather, 0);
+          gL.addColorStop(0, BG_HEX);
+          gL.addColorStop(1, BG_TRANSPARENT);
+          ctx.fillStyle = gL;
+          ctx.fillRect(fx, 0, feather, H);
+
+          // Right feather
+          const gR = ctx.createLinearGradient(rightEdge - feather, 0, rightEdge, 0);
+          gR.addColorStop(0, BG_TRANSPARENT);
+          gR.addColorStop(1, BG_HEX);
+          ctx.fillStyle = gR;
+          ctx.fillRect(rightEdge - feather, 0, feather, H);
+
+          // Bottom feather
+          const gB = ctx.createLinearGradient(0, bottomEdge - feather, 0, bottomEdge);
+          gB.addColorStop(0, BG_TRANSPARENT);
+          gB.addColorStop(1, BG_HEX);
+          ctx.fillStyle = gB;
+          ctx.fillRect(0, bottomEdge - feather, W, feather);
+        }
+
+        function drawClipFrames(clipKey, t, fx, fy, fw, fh, dir) {
+          const clip = clips[clipKey];
+          const exact = clamp(t * FPS, 0, clip.maxIdx);
+          const i0 = Math.floor(exact);
+          const i1 = Math.min(clip.maxIdx, i0 + 1);
+          const frac = exact - i0;
+
+          prefetchAround(clipKey, i0, dir);
+
+          const bmp0 = getBitmapWithFallback(clipKey, i0);
+          const bmp1 = frac > 0.001 ? getBitmapExact(clipKey, i1) : null;
+
+          drawBitmapWithTopStretch(bmp0, fx, fy, fw, fh, 1);
+          if (bmp1 && bmp1 !== bmp0 && frac > 0.001) {
+            drawBitmapWithTopStretch(bmp1, fx, fy, fw, fh, frac);
+          }
+        }
+
+        function setVisibleOpacity(el, op) {
+          const clamped = clamp(op, 0, 1);
+          el.style.opacity = clamped.toFixed(4);
+          el.style.visibility = clamped <= 0.001 ? 'hidden' : 'visible';
+        }
+
+        // Main animation loop
+        let prevS = 0;
+        let scrollDir = 1;
+
+        function tick(now) {
+          requestAnimationFrame(tick);
+
+          if (lenis) {
+            lenis.raf(now);
+          }
+
+          const scrollY = lenis && Number.isFinite(lenis.scroll) ? lenis.scroll : window.scrollY;
+          const s = scrollSpan > 0 ? clamp(scrollY / scrollSpan, 0, 1) : 0;
+
+          if (Math.abs(s - prevS) > 1e-6) {
+            scrollDir = s >= prevS ? 1 : -1;
+            prevS = s;
+          }
+
+          if (s > 0 && !introDone) {
+            introDone = true;
+          }
+
+          // Keep seam boundary frames hot near transitions
+          if (s < 0.12) {
+            requestBitmap('a', clips.a.maxIdx);
+          } else if (s > 0.45 && s < 0.65) {
+            requestBitmap('b', clips.b.maxIdx);
+          }
+
+          // Determine active clip, time, and seam dissolve
+          let activeClip = 'a';
+          let activeTime = 0;
+          let seamClip = null;
+          let seamTime = 0;
+          let seamAlpha = 0;
+
+          if (s <= 0) {
+            activeClip = 'a';
+            if (introDone) {
+              activeTime = 4.24;
+            } else if (introStarted) {
+              const elapsed = (now - introStartTime) / 1000;
+              if (elapsed >= 4.2) {
+                activeTime = 4.24;
+              } else {
+                activeTime = elapsed;
+              }
+            } else {
+              activeTime = 0;
+            }
+          } else if (s <= 0.30) {
+            activeClip = 'b';
+            activeTime = (s / 0.30) * 2.0;
+            if (activeTime < 0.5) {
+              seamClip = 'a';
+              seamTime = 4.24;
+              seamAlpha = 1 - smoothstep(activeTime / 0.5);
+            }
+          } else if (s <= 0.40) {
+            activeClip = 'b';
+            const uSeg = (s - 0.30) / 0.10;
+            activeTime = 2.0 + easeOutCubic(uSeg) * 2.2;
+          } else if (s <= 0.55) {
+            activeClip = 'b';
+            activeTime = 4.2;
+          } else if (s <= 0.75) {
+            activeClip = 'c';
+            const uSeg = (s - 0.55) / 0.20;
+            activeTime = uSeg * 3.3;
+            if (activeTime < 0.5) {
+              seamClip = 'b';
+              seamTime = 4.2;
+              seamAlpha = 1 - smoothstep(activeTime / 0.5);
+            }
+          } else {
+            activeClip = 'c';
+            activeTime = 3.3;
+          }
+
+          // Placement & canvas drawing
+          const k2 = easeInOutCubic(seg(s, 0.02, 0.14));
+          const fr = computeFilmRect(k2);
+          const land = easeInOutCubic(seg(s, 0.75, 0.85));
+
+          ctx.save();
+          if (land <= 0) {
+            // Normal stage mode
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = BG_HEX;
+            ctx.fillRect(0, 0, W, H);
+
+            if (s <= 0 && !introStarted && !introDone && startStill) {
+              drawBitmapWithTopStretch(startStill, fr.x, fr.y, fr.w, fr.h, 1);
+            } else {
+              drawClipFrames(activeClip, activeTime, fr.x, fr.y, fr.w, fr.h, scrollDir);
+              if (seamClip && seamAlpha > 0.001) {
+                const seamIdx = clamp(Math.round(seamTime * FPS), 0, clips[seamClip].maxIdx);
+                const seamBmp = getBitmapWithFallback(seamClip, seamIdx);
+                drawBitmapWithTopStretch(seamBmp, fr.x, fr.y, fr.w, fr.h, seamAlpha);
+              }
+            }
+
+            drawSideAndBottomFeather(fr.x, fr.y, fr.w, fr.h);
+          } else {
+            // Landing mode: shrink & fly dripping burger onto TRUFFLE plinth with elliptical cutout
+            ctx.clearRect(0, 0, W, H);
+
+            const startCx = fr.x + 0.493 * fr.w;
+            const startCy = fr.y + 0.53 * fr.h;
+
+            const k = (0.151 * plateRect.w) / (0.346 * fr.w);
+            const targetCx = plateRect.x + 0.4155 * plateRect.w;
+            const targetCy = plateRect.y + 0.808 * plateRect.h - (0.833 - 0.53) * fr.h * k;
+
+            const curScale = lerp(1, k, land);
+            const curCx = lerp(startCx, targetCx, land);
+            const curCy = lerp(startCy, targetCy, land);
+
+            const drawW = fr.w * curScale;
+            const drawH = fr.h * curScale;
+            const drawX = curCx - 0.493 * drawW;
+            const drawY = curCy - 0.53 * drawH;
+
+            const exactC = clamp(3.3 * FPS, 0, clips.c.maxIdx);
+            const c0 = Math.floor(exactC);
+            const c1 = Math.min(clips.c.maxIdx, c0 + 1);
+            const cFrac = exactC - c0;
+            prefetchAround('c', c0, scrollDir);
+            const bmp0 = getBitmapWithFallback('c', c0);
+            const bmp1 = cFrac > 0.001 ? getBitmapExact('c', c1) : null;
+
+            if (bmp0) {
+              ctx.globalCompositeOperation = 'source-over';
+              ctx.globalAlpha = 1;
+              ctx.drawImage(bmp0, drawX, drawY, drawW, drawH);
+              if (bmp1 && bmp1 !== bmp0 && cFrac > 0.001) {
+                ctx.globalAlpha = cFrac;
+                ctx.drawImage(bmp1, drawX, drawY, drawW, drawH);
+                ctx.globalAlpha = 1;
+              }
+
+              // Soft elliptical radial mask (destination-in)
+              const mask = clamp(land * 3, 0, 1);
+              const rMult = lerp(3, 1, mask);
+              const rx = Math.max(1, 0.2 * drawW * rMult);
+              const ry = Math.max(1, 0.36 * drawH * rMult);
+
+              ctx.save();
+              ctx.globalCompositeOperation = 'destination-in';
+              ctx.translate(curCx, curCy);
+              ctx.scale(rx, ry);
+              const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+              g.addColorStop(0, 'rgba(0,0,0,1)');
+              g.addColorStop(0.8, 'rgba(0,0,0,1)');
+              g.addColorStop(1, 'rgba(0,0,0,0)');
+              ctx.fillStyle = g;
+              // Cover entire viewport in scaled space so everything outside the ellipse becomes transparent
+              const padX = W / rx + 2;
+              const padY = H / ry + 2;
+              ctx.fillRect(-padX, -padY, padX * 2, padY * 2);
+              ctx.restore();
+            }
+          }
+          ctx.restore();
+
+          // Plate opacity
+          const plateOp = smoothstep(seg(s, 0.765, 0.845));
+          setVisibleOpacity(plateEl, plateOp);
+
+          // Section 1 blocks
+          const s1Op = 1 - smoothstep(seg(s, 0.02, 0.085));
+          const s1Drift = -seg(s, 0, 0.1) * 60 * u;
+          const s1Transform = `translate3d(0, ${s1Drift.toFixed(2)}px, 0)`;
+          setVisibleOpacity(s1a, s1Op);
+          setVisibleOpacity(s1b, s1Op);
+          s1a.style.transform = s1Transform;
+          s1b.style.transform = s1Transform;
+
+          // Section 2 title
+          const s2InOp = smoothstep(seg(s, 0.06, 0.12));
+          const s2InY = (1 - easeOutCubic(seg(s, 0.06, 0.13))) * 26 * u;
+          const s2OutT = seg(s, 0.60, 0.72);
+          const s2OutOp = 1 - smoothstep(s2OutT);
+          const s2OutY = -easeInOutCubic(s2OutT) * 0.28 * H;
+          setVisibleOpacity(s2t, s2InOp * s2OutOp);
+          s2t.style.transform = `translate3d(-50%, ${(s2InY + s2OutY).toFixed(2)}px, 0)`;
+
+          // Section 2 layer labels
+          const labOutOp = 1 - smoothstep(seg(s, 0.555, 0.585));
+          for (let i = 0; i < labEls.length; i++) {
+            const tIn = seg(s, 0.36 + 0.012 * i, 0.40 + 0.012 * i);
+            const op = smoothstep(tIn) * labOutOp;
+            const scaleX = 0.2 + 0.8 * easeOutCubic(tIn);
+            setVisibleOpacity(labEls[i], op);
+            labLineEls[i].style.transform = `scaleX(${scaleX.toFixed(4)})`;
+          }
+
+          // Section 2 arrows
+          const arrowOp = smoothstep(seg(s, 0.10, 0.14)) * (1 - smoothstep(seg(s, 0.58, 0.66)));
+          setVisibleOpacity(prevBtn, arrowOp);
+          setVisibleOpacity(nextBtn, arrowOp);
+          const arrowPtr = arrowOp > 0.01 ? 'auto' : 'none';
+          prevBtn.style.pointerEvents = arrowPtr;
+          nextBtn.style.pointerEvents = arrowPtr;
+
+          // Slider dashes
+          const activeDash = s < 0.08 ? 0 : 1;
+          dashBars[0].classList.toggle('on', activeDash === 0);
+          dashBars[1].classList.toggle('on', activeDash === 1);
+          dashBars[2].classList.remove('on');
+          const dashOp = 1 - smoothstep(seg(s, 0.68, 0.76));
+          setVisibleOpacity(dashEl, dashOp);
+
+          // Section 3 copy
+          const t3 = seg(s, 0.80, 0.88);
+          const s3Op = smoothstep(t3);
+          const s3Rise = (1 - easeOutCubic(t3)) * 30 * u;
+          setVisibleOpacity(s3t, s3Op);
+          s3t.style.transform = `translate3d(0, ${s3Rise.toFixed(2)}px, 0)`;
+
+          // Section 3 tags
+          for (let i = 0; i < tagEls.length; i++) {
+            const tt = seg(s, 0.83 + 0.01 * i, 0.89 + 0.01 * i);
+            const tOp = smoothstep(tt);
+            const tRise = (1 - easeOutCubic(tt)) * 10;
+            setVisibleOpacity(tagEls[i], tOp);
+            tagEls[i].style.transform = `translate3d(-50%, calc(-0.5em + ${tRise.toFixed(2)}px), 0)`;
+          }
+        }
+
+        requestAnimationFrame(tick);
+      })();
+    </script>
+  </body>
+</html>
